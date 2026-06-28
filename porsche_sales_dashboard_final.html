@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porsche Sales Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0b0b;
+      --panel: #121212;
+      --panel-2: #181818;
+      --card: #141414;
+      --muted: #a6a6a6;
+      --line: rgba(255,255,255,0.08);
+      --text: #f6f6f6;
+      --white: #ffffff;
+      --accent: #D5001C;
+      --shadow: 0 12px 40px rgba(0,0,0,0.28);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: linear-gradient(180deg, #080808 0%, #101010 100%); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { min-height: 100vh; }
+    .shell { max-width: 1500px; margin: 0 auto; padding: 28px; }
+    .hero { display: block; margin-bottom: 18px; }
+    .filters-section { margin-bottom: 18px; }
+    .hero-card { width: 100%; }
+    .field-span-2 { grid-column: span 2; }
+    .hero-card, .filters, .card { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(14px); }
+    .hero-card { padding: 34px; min-height: 360px; position: relative; overflow: hidden; display: flex; align-items: center; background: #000; }
+    .hero-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.9) 24%, rgba(0,0,0,0.66) 48%, rgba(0,0,0,0.2) 78%, rgba(0,0,0,0.04) 100%); z-index: 1; }
+    .hero-card::after { content: ""; position: absolute; inset: auto -14% -24% auto; width: 420px; height: 420px; background: radial-gradient(circle, rgba(213,0,28,0.22) 0%, rgba(213,0,28,0.04) 54%, transparent 72%); pointer-events: none; z-index: 1; }
+    .hero-content { position: relative; z-index: 2; max-width: 560px; }
+    .hero-photo { position: absolute; inset: 0; z-index: 0; pointer-events: none; background-color: #000; background-image: url('porsche-911-hero.jpg'); background-size: cover; background-position: right center; background-repeat: no-repeat; transform-origin: center right; animation: heroZoom 16s ease-out forwards; }
+    .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: #e7e7e7; }
+    h1 { margin: 0; font-size: clamp(34px, 5.1vw, 62px); line-height: 1.02; font-weight: 650; }
+    .hero-rule { width: 84px; height: 4px; border-radius: 999px; background: var(--accent); margin: 16px 0 18px; }
+    .sub { max-width: 520px; color: #e0e0e0; line-height: 1.65; font-size: 15px; }
+    .hero-meta { display: none; }
+    .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); color: #e8e8e8; font-size: 12px; }
+    .insights-shell { position: relative; min-height: 280px; }
+    .insight-slide { position: absolute; inset: 0; opacity: 0; transform: translateX(16px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 18px; padding: 20px; background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); }
+    .insight-slide.active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .insight-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: #bfbfbf; margin-bottom: 10px; }
+    .insight-title { font-size: clamp(20px, 2.1vw, 28px); line-height: 1.08; font-weight: 650; margin-bottom: 12px; }
+    .insight-body { color: #d7d7d7; line-height: 1.55; font-size: 14px; }
+    .insight-number { color: #fff; font-weight: 700; }
+    .insight-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+    .insight-dots { display: flex; gap: 8px; align-items: center; }
+    .insight-dot { width: 9px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.2); border: none; padding: 0; cursor: pointer; }
+    .insight-dot.active { background: var(--accent); }
+    .insight-arrows { display: flex; gap: 8px; }
+    .insight-arrow { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: #fff; cursor: pointer; }
+    .filters { padding: 20px; display: grid; gap: 14px; align-content: start; }
+    .filters-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .filters-title { font-size: 14px; text-transform: uppercase; letter-spacing: .14em; color: #d7d7d7; }
+    .reset { border: 1px solid rgba(213,0,28,0.35); background: rgba(213,0,28,0.12); color: white; border-radius: 999px; padding: 10px 14px; cursor: pointer; font-weight: 600; }
+    .reset:hover { background: rgba(213,0,28,0.2); }
+    .filter-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field { display: grid; gap: 8px; }
+    .field label { color: #d4d4d4; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
+    .field select, .field input { width: 100%; background: #111; border: 1px solid var(--line); color: var(--white); border-radius: 14px; padding: 12px 14px; outline: none; }
+    .field input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .95; cursor: pointer; }
+    .field input[type="date"]::-webkit-datetime-edit, .field input[type="date"]::-webkit-datetime-edit-text, .field input[type="date"]::-webkit-datetime-edit-month-field, .field input[type="date"]::-webkit-datetime-edit-day-field, .field input[type="date"]::-webkit-datetime-edit-year-field { color: #fff; }
+    .kpis { display: grid; gap: 16px; margin: 20px 0 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi { padding: 20px; position: relative; overflow: hidden; }
+    .kpi .label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #cfcfcf; }
+    .kpi .value { margin-top: 14px; font-size: clamp(24px, 3vw, 34px); font-weight: 650; }
+    .kpi .hint { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .kpi.accent { border-color: rgba(213,0,28,0.35); }
+    .kpi.accent::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .card { padding: 18px; min-height: 260px; min-width: 0; overflow: hidden; }
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .card-title { font-size: 16px; font-weight: 600; }
+    .card-sub { color: var(--muted); font-size: 12px; }
+    .chart-wrap { height: 300px; position: relative; min-width: 0; overflow: hidden; }
+    .chart-wrap.tall { height: 360px; }
+    .empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); border: 1px dashed rgba(255,255,255,0.12); border-radius: 16px; background: rgba(255,255,255,0.02); padding: 18px; }
+    .tooltip { position: fixed; pointer-events: none; opacity: 0; background: rgba(10,10,10,0.96); border: 1px solid rgba(255,255,255,0.12); color: white; padding: 10px 12px; border-radius: 12px; font-size: 12px; box-shadow: var(--shadow); transform: translate(12px, 12px); z-index: 20; white-space: nowrap; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; color: #ddd; font-size: 12px; }
+    .legend span { display: inline-flex; gap: 8px; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    .table th { color: #d7d7d7; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); }
+    .insight-list { display: grid; gap: 12px; }
+    .insight { padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid var(--line); line-height: 1.5; color: #ededed; }
+    .footer-note { margin-top: 18px; color: #9f9f9f; font-size: 12px; text-align: right; }
+    @keyframes heroZoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+    @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .span-8, .span-6, .span-4 { grid-column: span 12; } }
+    @media (max-width: 768px) { .shell { padding: 16px; } .grid { grid-template-columns: 1fr; } .filter-grid { grid-template-columns: 1fr; } .field-span-2 { grid-column: span 1; } .kpis { grid-template-columns: 1fr; } .hero-card, .filters, .card { border-radius: 18px; } .hero-card { min-height: 250px; padding: 22px; align-items: end; } .hero-content { max-width: 100%; } h1 { font-size: clamp(30px, 8vw, 42px); } .sub { font-size: 14px; } .insights-shell { min-height: 330px; } .insight-slide { padding: 16px; } .chart-wrap { height: 280px; min-width: 0; } .chart-wrap.tall { height: 340px; } .card, .filters, .hero-card { overflow: hidden; } body { overflow-x: hidden; } .badge { flex-wrap: wrap; min-width: 0; } }
+    svg text { font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="hero-photo" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="eyebrow">Porsche Sales Performance</div>
+          <h1>Visão executiva das vendas Porsche</h1>
+          <div class="hero-rule"></div>
+          <div class="sub">Panorama executivo da performance comercial para acompanhar receita, volume, mix de produto, força regional e evolução do negócio com leitura rápida, refinada e orientada à decisão.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="filters-section">
+      <aside class="filters">
+        <div class="filters-head">
+          <div class="filters-title">Filtros</div>
+          <button class="reset" id="resetBtn">Limpar filtros</button>
+        </div>
+        <div class="filter-grid">
+          <div class="field"><label for="modelFilter">Porsche model</label><select id="modelFilter"></select></div>
+          <div class="field"><label for="yearFilter">Model year</label><select id="yearFilter"></select></div>
+          <div class="field"><label for="stateFilter">State</label><select id="stateFilter"></select></div>
+          <div class="field"><label for="paymentFilter">Payment method</label><select id="paymentFilter"></select></div>
+          <div class="field field-span-2"><label for="dateStart">Período de venda</label><div class="filter-grid" style="grid-template-columns:1fr 1fr;"><input id="dateStart" type="date" /><input id="dateEnd" type="date" /></div></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="kpis">
+      <div class="card kpi accent"><div class="label">Receita total</div><div class="value" id="kpiRevenue">US$ 0</div><div class="hint" id="kpiRevenueHint">—</div></div>
+      <div class="card kpi"><div class="label">Unidades vendidas</div><div class="value" id="kpiUnits">0</div><div class="hint" id="kpiUnitsHint">—</div></div>
+      <div class="card kpi"><div class="label">Ticket médio</div><div class="value" id="kpiAvgTicket">US$ 0</div><div class="hint" id="kpiAvgTicketHint">—</div></div>
+      <div class="card kpi"><div class="label">Taxa de cancelamento</div><div class="value" id="kpiCancelRate">0%</div><div class="hint">delivery_status = Cancelled</div></div>
+    </section>
+
+    <section class="grid">
+      <div class="card span-8">
+        <div class="card-head"><div><div class="card-title">Receita e unidades por trimestre</div><div class="card-sub">Receita em barras e unidades em linha no período filtrado</div></div><div class="legend"><span><i class="dot" style="background:#D5001C"></i> Receita</span><span><i class="dot" style="background:#9f9f9f"></i> Unidades</span></div></div>
+        <div class="chart-wrap tall" id="timeSeriesChart"></div>
+      </div>
+      <div class="card span-4"><div class="card-head"><div><div class="card-title">Modelos mais vendidos</div><div class="card-sub">Top 10 no contexto filtrado</div></div></div><div class="chart-wrap" id="topModelsChart"></div></div>
+      <div class="card span-4"><div class="card-head"><div><div class="card-title">Vendas por ano de modelo</div><div class="card-sub">Model year com maior tração</div></div></div><div class="chart-wrap" id="modelYearChart"></div></div>
+      <div class="card span-4"><div class="card-head"><div><div class="card-title">Mix de pagamento</div><div class="card-sub">À vista inclui Cash, Cards, Transfers, ACH e Crypto; Financiado = Financing; Outros = Lease</div></div></div><div class="chart-wrap" id="paymentMixChart"></div></div>
+      <div class="card span-4"><div class="card-head"><div><div class="card-title">Novos vs. usados</div><div class="card-sub">Milhagem 0 vs. acima de 0</div></div></div><div class="chart-wrap" id="newUsedChart"></div></div>
+      <div class="card span-6"><div class="card-head"><div><div class="card-title">Ticket médio por linha</div></div></div><div class="chart-wrap" id="avgTicketLineChart"></div></div>
+      <div class="card span-6"><div class="card-head"><div><div class="card-title">Estados com maior receita</div><div class="card-sub">Agregação por estado para evitar dispersão</div></div></div><div class="chart-wrap" id="stateRevenueChart"></div></div>
+      <div class="card span-6"><div class="card-head"><div><div class="card-title">Ranking de vendedores</div><div class="card-sub">Top 10 por receita</div></div></div><div class="chart-wrap tall" id="sellerTable"></div></div>
+      <div class="card span-6"><div class="card-head"><div><div class="card-title">Insights executivos</div><div class="card-sub">Leituras rotativas geradas a partir do recorte filtrado</div></div></div><div class="insights-shell" id="executiveInsights"></div><div class="insight-controls"><div class="insight-dots" id="insightDots"></div><div class="insight-arrows"><button class="insight-arrow" id="insightPrev" aria-label="Anterior">‹</button><button class="insight-arrow" id="insightNext" aria-label="Próximo">›</button></div></div></div>
+    </section>
+
+    <div class="footer-note">Base: 100 vendas sanitizadas • valores monetários em USD • métricas ignoram INVALID por gráfico/KPI</div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const rawData = [{"sale_id": 6, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "718 Cayman", "model_year_sanitized": "2022", "sale_price_sanitized": "79500.00", "vehicle_mileage_sanitized": "9800", "payment_method_sanitized": "Credit Card", "city_sanitized": "Boston", "state_sanitized": "MA", "salesperson_sanitized": "KEVIN BROWN", "delivery_status_sanitized": "Delivered"}, {"sale_id": 7, "sale_date_sanitized": "2024-03-14", "porsche_model_sanitized": "911 Turbo S", "model_year_sanitized": "2024", "sale_price_sanitized": "235000.00", "vehicle_mileage_sanitized": "1200", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Seattle", "state_sanitized": "WA", "salesperson_sanitized": "AMANDA SCOTT", "delivery_status_sanitized": "Delivered"}, {"sale_id": 8, "sale_date_sanitized": "2024-04-18", "porsche_model_sanitized": "Cayenne Coupe", "model_year_sanitized": "2023", "sale_price_sanitized": "112750.00", "vehicle_mileage_sanitized": "6400", "payment_method_sanitized": "Financing", "city_sanitized": "Austin", "state_sanitized": "TX", "salesperson_sanitized": "BRIAN HALL", "delivery_status_sanitized": "In Transit"}, {"sale_id": 9, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Macan S", "model_year_sanitized": "2021", "sale_price_sanitized": "68900.00", "vehicle_mileage_sanitized": "28", "payment_method_sanitized": "Cash", "city_sanitized": "Denver", "state_sanitized": "CO", "salesperson_sanitized": "JESSICA WHITE", "delivery_status_sanitized": "Pending"}, {"sale_id": 10, "sale_date_sanitized": "2024-05-22", "porsche_model_sanitized": "Taycan 4S", "model_year_sanitized": "2024", "sale_price_sanitized": "121000.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Los Angeles", "state_sanitized": "CA", "salesperson_sanitized": "THOMAS KING", "delivery_status_sanitized": "Delivered"}, {"sale_id": 11, "sale_date_sanitized": "2024-08-06", "porsche_model_sanitized": "Panamera 4", "model_year_sanitized": "2023", "sale_price_sanitized": "104500.00", "vehicle_mileage_sanitized": "14500", "payment_method_sanitized": "Credit Card", "city_sanitized": "Miami", "state_sanitized": "FL", "salesperson_sanitized": "LISA RAY", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 12, "sale_date_sanitized": "2024-07-11", "porsche_model_sanitized": "911 Carrera S", "model_year_sanitized": "2020", "sale_price_sanitized": "96300.00", "vehicle_mileage_sanitized": "41000", "payment_method_sanitized": "Lease", "city_sanitized": "New York", "state_sanitized": "NY", "salesperson_sanitized": "MARK EVANS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 13, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne E-Hybrid", "model_year_sanitized": "2022", "sale_price_sanitized": "89750.00", "vehicle_mileage_sanitized": "11744", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "San Diego", "state_sanitized": "CA", "salesperson_sanitized": "NANCY REED", "delivery_status_sanitized": "Pending Approval"}, {"sale_id": 14, "sale_date_sanitized": "2024-08-19", "porsche_model_sanitized": "718 Boxster", "model_year_sanitized": "2021", "sale_price_sanitized": "73500.00", "vehicle_mileage_sanitized": "22300", "payment_method_sanitized": "Debit Card", "city_sanitized": "Chicago", "state_sanitized": "IL", "salesperson_sanitized": "GEORGE BELL", "delivery_status_sanitized": "Shipped"}, {"sale_id": 15, "sale_date_sanitized": "2024-09-02", "porsche_model_sanitized": "Macan GTS", "model_year_sanitized": "2024", "sale_price_sanitized": "95000.00", "vehicle_mileage_sanitized": "3500", "payment_method_sanitized": "Financing", "city_sanitized": "Phoenix", "state_sanitized": "AZ", "salesperson_sanitized": "HELEN BROOKS", "delivery_status_sanitized": "In Transit"}, {"sale_id": 16, "sale_date_sanitized": "2024-09-17", "porsche_model_sanitized": "Taycan Turbo", "model_year_sanitized": "2023", "sale_price_sanitized": "153200.50", "vehicle_mileage_sanitized": "11", "payment_method_sanitized": "ACH Payment", "city_sanitized": "Dallas", "state_sanitized": "TX", "salesperson_sanitized": "SAMUEL PRICE", "delivery_status_sanitized": "Delivered"}, {"sale_id": 17, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 GT3", "model_year_sanitized": "2024", "sale_price_sanitized": "241000.00", "vehicle_mileage_sanitized": "750", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Las Vegas", "state_sanitized": "NV", "salesperson_sanitized": "PETER FORD", "delivery_status_sanitized": "Pending"}, {"sale_id": 18, "sale_date_sanitized": "2024-05-11", "porsche_model_sanitized": "Panamera Turbo S", "model_year_sanitized": "2022", "sale_price_sanitized": "132000.00", "vehicle_mileage_sanitized": "19250", "payment_method_sanitized": "Cash", "city_sanitized": "San Jose", "state_sanitized": "CA", "salesperson_sanitized": "ANGELA GREEN", "delivery_status_sanitized": "Delivered"}, {"sale_id": 19, "sale_date_sanitized": "2024-12-12", "porsche_model_sanitized": "Cayenne Turbo GT", "model_year_sanitized": "2024", "sale_price_sanitized": "188000.00", "vehicle_mileage_sanitized": "2100", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "Houston", "state_sanitized": "TX", "salesperson_sanitized": "VICTOR STONE", "delivery_status_sanitized": "Awaiting Delivery"}, {"sale_id": 20, "sale_date_sanitized": "2024-12-25", "porsche_model_sanitized": "911 Carrera Cabriolet", "model_year_sanitized": "2023", "sale_price_sanitized": "127800.00", "vehicle_mileage_sanitized": "12000", "payment_method_sanitized": "Credit Card", "city_sanitized": "Atlanta", "state_sanitized": "GA", "salesperson_sanitized": "RACHEL TURNER", "delivery_status_sanitized": "Delivered"}, {"sale_id": 21, "sale_date_sanitized": "2025-01-06", "porsche_model_sanitized": "Macan", "model_year_sanitized": "2021", "sale_price_sanitized": "58900.00", "vehicle_mileage_sanitized": "33700", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Orlando", "state_sanitized": "FL", "salesperson_sanitized": "CHRIS MOORE", "delivery_status_sanitized": "Pending"}, {"sale_id": 22, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "718 Spyder RS", "model_year_sanitized": "2024", "sale_price_sanitized": "164000.00", "vehicle_mileage_sanitized": "900", "payment_method_sanitized": "Financing", "city_sanitized": "Portland", "state_sanitized": "OR", "salesperson_sanitized": "LAURA HILL", "delivery_status_sanitized": "In Transit"}, {"sale_id": 23, "sale_date_sanitized": "2025-02-14", "porsche_model_sanitized": "Taycan Cross Turismo", "model_year_sanitized": "2023", "sale_price_sanitized": "118500.00", "vehicle_mileage_sanitized": "7800", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Charlotte", "state_sanitized": "NC", "salesperson_sanitized": "MARTIN YOUNG", "delivery_status_sanitized": "Delivered"}, {"sale_id": 24, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne S", "model_year_sanitized": "2022", "sale_price_sanitized": "91300.00", "vehicle_mileage_sanitized": "16000", "payment_method_sanitized": "Credit Card", "city_sanitized": "Nashville", "state_sanitized": "TN", "salesperson_sanitized": "DIANA COOPER", "delivery_status_sanitized": "Pending"}, {"sale_id": 25, "sale_date_sanitized": "2025-03-21", "porsche_model_sanitized": "911 Targa 4S", "model_year_sanitized": "2024", "sale_price_sanitized": "158750.00", "vehicle_mileage_sanitized": "2500", "payment_method_sanitized": "Lease", "city_sanitized": "Minneapolis", "state_sanitized": "MN", "salesperson_sanitized": "STEVE GRAY", "delivery_status_sanitized": "Delivered"}, {"sale_id": 26, "sale_date_sanitized": "2025-03-28", "porsche_model_sanitized": "Panamera", "model_year_sanitized": "2020", "sale_price_sanitized": "72000.00", "vehicle_mileage_sanitized": "49000", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Philadelphia", "state_sanitized": "PA", "salesperson_sanitized": "OLIVIA ROSS", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 27, "sale_date_sanitized": "2025-04-09", "porsche_model_sanitized": "Macan Electric", "model_year_sanitized": "2025", "sale_price_sanitized": "86500.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "San Antonio", "state_sanitized": "TX", "salesperson_sanitized": "PATRICK WOOD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 28, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 Dakar", "model_year_sanitized": "2024", "sale_price_sanitized": "270000.00", "vehicle_mileage_sanitized": "1050", "payment_method_sanitized": "Cash", "city_sanitized": "Salt Lake City", "state_sanitized": "UT", "salesperson_sanitized": "KAREN DIAZ", "delivery_status_sanitized": "Awaiting Pickup"}, {"sale_id": 29, "sale_date_sanitized": "2025-05-12", "porsche_model_sanitized": "Taycan GTS", "model_year_sanitized": "2023", "sale_price_sanitized": "139000.00", "vehicle_mileage_sanitized": "6250", "payment_method_sanitized": "Financing", "city_sanitized": "Raleigh", "state_sanitized": "NC", "salesperson_sanitized": "JUSTIN COX", "delivery_status_sanitized": "In Transit"}, {"sale_id": 30, "sale_date_sanitized": "2025-06-18", "porsche_model_sanitized": "Cayenne", "model_year_sanitized": "2021", "sale_price_sanitized": "76800.00", "vehicle_mileage_sanitized": "38400", "payment_method_sanitized": "Credit Card", "city_sanitized": "Detroit", "state_sanitized": "MI", "salesperson_sanitized": "BETTY WARD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 31, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "718 Cayman GT4 RS", "model_year_sanitized": "2024", "sale_price_sanitized": "173600.00", "vehicle_mileage_sanitized": "400", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Columbus", "state_sanitized": "OH", "salesperson_sanitized": "GARY REED", "delivery_status_sanitized": "Pending"}, {"sale_id": 32, "sale_date_sanitized": "2025-07-07", "porsche_model_sanitized": "911 Carrera GTS", "model_year_sanitized": "2022", "sale_price_sanitized": "119900.00", "vehicle_mileage_sanitized": "13600", "payment_method_sanitized": "Cash", "city_sanitized": "Indianapolis", "state_sanitized": "IN", "salesperson_sanitized": "MARIA FOSTER", "delivery_status_sanitized": "Delivered"}, {"sale_id": 33, "sale_date_sanitized": "2025-07-22", "porsche_model_sanitized": "Panamera 4 E-Hybrid", "model_year_sanitized": "2023", "sale_price_sanitized": "109250.00", "vehicle_mileage_sanitized": "8900", "payment_method_sanitized": "Lease", "city_sanitized": "Fort Worth", "state_sanitized": "TX", "salesperson_sanitized": "HAROLD BENNETT", "delivery_status_sanitized": "In Transit"}, {"sale_id": 34, "sale_date_sanitized": "2025-08-14", "porsche_model_sanitized": "Macan T", "model_year_sanitized": "2022", "sale_price_sanitized": "82000.00", "vehicle_mileage_sanitized": "21750", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Jacksonville", "state_sanitized": "FL", "salesperson_sanitized": "TERESA COOK", "delivery_status_sanitized": "Delivered"}, {"sale_id": 35, "sale_date_sanitized": "2025-09-01", "porsche_model_sanitized": "Taycan Turbo S", "model_year_sanitized": "2025", "sale_price_sanitized": "214000.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "San Diego", "state_sanitized": "CA", "salesperson_sanitized": "FRANK MORGAN", "delivery_status_sanitized": "Pending Review"}, {"sale_id": 36, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 Carrera", "model_year_sanitized": "2024", "sale_price_sanitized": "124500.00", "vehicle_mileage_sanitized": "4800", "payment_method_sanitized": "Credit Card", "city_sanitized": "Tampa", "state_sanitized": "FL", "salesperson_sanitized": "NATALIE", "delivery_status_sanitized": "Delivered"}, {"sale_id": 37, "sale_date_sanitized": "2025-09-18", "porsche_model_sanitized": "Cayenne S", "model_year_sanitized": "2023", "sale_price_sanitized": "98200.00", "vehicle_mileage_sanitized": "12200", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Sacramento", "state_sanitized": "CA", "salesperson_sanitized": "ERIC WOODS", "delivery_status_sanitized": "Pending"}, {"sale_id": 38, "sale_date_sanitized": "2025-10-04", "porsche_model_sanitized": "Macan", "model_year_sanitized": "2022", "sale_price_sanitized": "67500.00", "vehicle_mileage_sanitized": "24100", "payment_method_sanitized": "Financing", "city_sanitized": "Cleveland", "state_sanitized": "OH", "salesperson_sanitized": "PATRICIA FOX", "delivery_status_sanitized": "Delivered"}, {"sale_id": 39, "sale_date_sanitized": "2025-10-12", "porsche_model_sanitized": "Taycan", "model_year_sanitized": "2025", "sale_price_sanitized": "116900.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Milwaukee", "state_sanitized": "WI", "salesperson_sanitized": "ALAN PRICE", "delivery_status_sanitized": "In Transit"}, {"sale_id": 40, "sale_date_sanitized": "2025-10-29", "porsche_model_sanitized": "Panamera 4S", "model_year_sanitized": "2024", "sale_price_sanitized": "112000.00", "vehicle_mileage_sanitized": "10", "payment_method_sanitized": "Cash", "city_sanitized": "Kansas City", "state_sanitized": "MO", "salesperson_sanitized": "SANDRA HILL", "delivery_status_sanitized": "Delivered"}, {"sale_id": 41, "sale_date_sanitized": "2025-02-11", "porsche_model_sanitized": "718 Boxster", "model_year_sanitized": "2021", "sale_price_sanitized": "74000.00", "vehicle_mileage_sanitized": "31000", "payment_method_sanitized": "Debit Card", "city_sanitized": "Omaha", "state_sanitized": "NE", "salesperson_sanitized": "VICTOR LEE", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 42, "sale_date_sanitized": "2025-11-16", "porsche_model_sanitized": "911 Turbo", "model_year_sanitized": "2024", "sale_price_sanitized": "198300.00", "vehicle_mileage_sanitized": "2400", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Albuquerque", "state_sanitized": "NM", "salesperson_sanitized": "MONICA GREEN", "delivery_status_sanitized": "Awaiting Delivery"}, {"sale_id": 43, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne Coupe", "model_year_sanitized": "2023", "sale_price_sanitized": "103750.00", "vehicle_mileage_sanitized": "6773", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Tucson", "state_sanitized": "AZ", "salesperson_sanitized": "GREGORY ADAMS", "delivery_status_sanitized": "Pending Approval"}, {"sale_id": 44, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Macan GTS", "model_year_sanitized": "2024", "sale_price_sanitized": "93600.00", "vehicle_mileage_sanitized": "5800", "payment_method_sanitized": "Financing", "city_sanitized": "Fresno", "state_sanitized": "CA", "salesperson_sanitized": "LAURA WEST", "delivery_status_sanitized": "Shipped"}, {"sale_id": 45, "sale_date_sanitized": "2025-12-07", "porsche_model_sanitized": "Taycan 4S", "model_year_sanitized": "2025", "sale_price_sanitized": "129000.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "ACH Payment", "city_sanitized": "Virginia Beach", "state_sanitized": "VA", "salesperson_sanitized": "HENRY KING", "delivery_status_sanitized": "In Transit"}, {"sale_id": 46, "sale_date_sanitized": "2025-12-22", "porsche_model_sanitized": "Panamera Turbo", "model_year_sanitized": "2022", "sale_price_sanitized": "136000.00", "vehicle_mileage_sanitized": "18400", "payment_method_sanitized": "Credit Card", "city_sanitized": "Colorado Springs", "state_sanitized": "CO", "salesperson_sanitized": "AMBER CLARK", "delivery_status_sanitized": "Delivered"}, {"sale_id": 47, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 GT3 RS", "model_year_sanitized": "2024", "sale_price_sanitized": "286500.00", "vehicle_mileage_sanitized": "700", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Arlington", "state_sanitized": "TX", "salesperson_sanitized": "PETER LANE", "delivery_status_sanitized": "Pending"}, {"sale_id": 48, "sale_date_sanitized": "2026-01-08", "porsche_model_sanitized": "Cayenne E-Hybrid", "model_year_sanitized": "2023", "sale_price_sanitized": "92800.00", "vehicle_mileage_sanitized": "15000", "payment_method_sanitized": "Lease", "city_sanitized": "Bakersfield", "state_sanitized": "CA", "salesperson_sanitized": "GRACE MORRIS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 49, "sale_date_sanitized": "2026-01-15", "porsche_model_sanitized": "Macan T", "model_year_sanitized": "2022", "sale_price_sanitized": "72400.00", "vehicle_mileage_sanitized": "19750", "payment_method_sanitized": "Cash", "city_sanitized": "Mesa", "state_sanitized": "AZ", "salesperson_sanitized": "KYLE PERRY", "delivery_status_sanitized": "Awaiting Pickup"}, {"sale_id": 50, "sale_date_sanitized": "2026-01-28", "porsche_model_sanitized": "Taycan Turbo", "model_year_sanitized": "2025", "sale_price_sanitized": "158500.00", "vehicle_mileage_sanitized": "3200", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "Atlanta", "state_sanitized": "GA", "salesperson_sanitized": "MEGAN REED", "delivery_status_sanitized": "Delivered"}, {"sale_id": 51, "sale_date_sanitized": "2026-02-03", "porsche_model_sanitized": "718 Cayman", "model_year_sanitized": "2021", "sale_price_sanitized": "69900.00", "vehicle_mileage_sanitized": "27600", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Long Beach", "state_sanitized": "CA", "salesperson_sanitized": "CARL SIMMONS", "delivery_status_sanitized": "Pending"}, {"sale_id": 52, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 Targa 4", "model_year_sanitized": "2024", "sale_price_sanitized": "141250.00", "vehicle_mileage_sanitized": "2100", "payment_method_sanitized": "Financing", "city_sanitized": "Oakland", "state_sanitized": "CA", "salesperson_sanitized": "LINDA COLE", "delivery_status_sanitized": "In Transit"}, {"sale_id": 53, "sale_date_sanitized": "2026-02-19", "porsche_model_sanitized": "Panamera", "model_year_sanitized": "2020", "sale_price_sanitized": "71500.00", "vehicle_mileage_sanitized": "52000", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Tulsa", "state_sanitized": "OK", "salesperson_sanitized": "MARTIN BROOKS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 54, "sale_date_sanitized": "2026-02-25", "porsche_model_sanitized": "Cayenne Turbo", "model_year_sanitized": "2023", "sale_price_sanitized": "146800.00", "vehicle_mileage_sanitized": "11300", "payment_method_sanitized": "Credit Card", "city_sanitized": "Wichita", "state_sanitized": "KS", "salesperson_sanitized": "DIANA LONG", "delivery_status_sanitized": "Pending"}, {"sale_id": 55, "sale_date_sanitized": "2026-03-01", "porsche_model_sanitized": "Macan Electric", "model_year_sanitized": "2025", "sale_price_sanitized": "89700.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Lease", "city_sanitized": "New Orleans", "state_sanitized": "LA", "salesperson_sanitized": "STEVE ROSS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 56, "sale_date_sanitized": "2026-03-14", "porsche_model_sanitized": "911 Carrera S", "model_year_sanitized": "2022", "sale_price_sanitized": "104600.00", "vehicle_mileage_sanitized": "15900", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Honolulu", "state_sanitized": "HI", "salesperson_sanitized": "OLIVIA CRUZ", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 57, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Taycan GTS", "model_year_sanitized": "2024", "sale_price_sanitized": "142000.00", "vehicle_mileage_sanitized": "6600", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Anaheim", "state_sanitized": "CA", "salesperson_sanitized": "PATRICK WOOD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 58, "sale_date_sanitized": "2026-04-08", "porsche_model_sanitized": "Cayenne", "model_year_sanitized": "2021", "sale_price_sanitized": "78400.00", "vehicle_mileage_sanitized": "40250", "payment_method_sanitized": "Cash", "city_sanitized": "Henderson", "state_sanitized": "NV", "salesperson_sanitized": "KAREN STONE", "delivery_status_sanitized": "Awaiting Review"}, {"sale_id": 59, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "718 Spyder RS", "model_year_sanitized": "2025", "sale_price_sanitized": "169000.00", "vehicle_mileage_sanitized": "850", "payment_method_sanitized": "Financing", "city_sanitized": "Lexington", "state_sanitized": "KY", "salesperson_sanitized": "JUSTIN FOX", "delivery_status_sanitized": "In Transit"}, {"sale_id": 60, "sale_date_sanitized": "2026-04-21", "porsche_model_sanitized": "911 Dakar", "model_year_sanitized": "2024", "sale_price_sanitized": "268900.00", "vehicle_mileage_sanitized": "1400", "payment_method_sanitized": "Credit Card", "city_sanitized": "Riverside", "state_sanitized": "CA", "salesperson_sanitized": "BETTY JAMES", "delivery_status_sanitized": "Delivered"}, {"sale_id": 61, "sale_date_sanitized": "2026-04-29", "porsche_model_sanitized": "Panamera 4", "model_year_sanitized": "2023", "sale_price_sanitized": "101300.00", "vehicle_mileage_sanitized": "12700", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Corpus Christi", "state_sanitized": "TX", "salesperson_sanitized": "GARY PRICE", "delivery_status_sanitized": "Pending"}, {"sale_id": 62, "sale_date_sanitized": "2026-05-05", "porsche_model_sanitized": "Macan S", "model_year_sanitized": "2021", "sale_price_sanitized": "66750.00", "vehicle_mileage_sanitized": "29800", "payment_method_sanitized": "Cash", "city_sanitized": "St. Louis", "state_sanitized": "MO", "salesperson_sanitized": "MARIA GREEN", "delivery_status_sanitized": "Delivered"}, {"sale_id": 63, "sale_date_sanitized": "2026-05-14", "porsche_model_sanitized": "Taycan Cross Turismo", "model_year_sanitized": "2024", "sale_price_sanitized": "127900.00", "vehicle_mileage_sanitized": "7500", "payment_method_sanitized": "Lease", "city_sanitized": "Pittsburgh", "state_sanitized": "PA", "salesperson_sanitized": "HAROLD YOUNG", "delivery_status_sanitized": "In Transit"}, {"sale_id": 64, "sale_date_sanitized": "2026-05-23", "porsche_model_sanitized": "Cayenne Turbo GT", "model_year_sanitized": "2025", "sale_price_sanitized": "200000.00", "vehicle_mileage_sanitized": "1950", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Cincinnati", "state_sanitized": "OH", "salesperson_sanitized": "TERESA WARD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 65, "sale_date_sanitized": "2026-06-02", "porsche_model_sanitized": "911 Carrera Cabriolet", "model_year_sanitized": "2023", "sale_price_sanitized": "132000.00", "vehicle_mileage_sanitized": "8800", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "Anchorage", "state_sanitized": "AK", "salesperson_sanitized": "FRANK REED", "delivery_status_sanitized": "Pending Review"}, {"sale_id": 66, "sale_date_sanitized": "2026-06-15", "porsche_model_sanitized": "718 Cayman GT4 RS", "model_year_sanitized": "2024", "sale_price_sanitized": "176400.00", "vehicle_mileage_sanitized": "600", "payment_method_sanitized": "Credit Card", "city_sanitized": "Plano", "state_sanitized": "TX", "salesperson_sanitized": "ANGELA MOORE", "delivery_status_sanitized": "Delivered"}, {"sale_id": 67, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Panamera 4 E-Hybrid", "model_year_sanitized": "2022", "sale_price_sanitized": "108500.00", "vehicle_mileage_sanitized": "16200", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Newark", "state_sanitized": "NJ", "salesperson_sanitized": "RACHEL WEST", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 68, "sale_date_sanitized": "2026-07-07", "porsche_model_sanitized": "Macan", "model_year_sanitized": "2021", "sale_price_sanitized": "59000.00", "vehicle_mileage_sanitized": "36000", "payment_method_sanitized": "Financing", "city_sanitized": "Greensboro", "state_sanitized": "NC", "salesperson_sanitized": "THOMAS FOX", "delivery_status_sanitized": "Awaiting Delivery"}, {"sale_id": 69, "sale_date_sanitized": "2026-07-20", "porsche_model_sanitized": "Taycan Turbo S", "model_year_sanitized": "2025", "sale_price_sanitized": "218000.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Lincoln", "state_sanitized": "NE", "salesperson_sanitized": "LISA DUNN", "delivery_status_sanitized": "Pending"}, {"sale_id": 70, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne S", "model_year_sanitized": "2024", "sale_price_sanitized": "99950.00", "vehicle_mileage_sanitized": "5300", "payment_method_sanitized": "Debit Card", "city_sanitized": "Jersey City", "state_sanitized": "NJ", "salesperson_sanitized": "BRIAN ALLEN", "delivery_status_sanitized": "Delivered"}, {"sale_id": 71, "sale_date_sanitized": "2026-04-08", "porsche_model_sanitized": "911 Carrera GTS", "model_year_sanitized": "2024", "sale_price_sanitized": "121750.00", "vehicle_mileage_sanitized": "5872", "payment_method_sanitized": "Credit Card", "city_sanitized": "Chandler", "state_sanitized": "AZ", "salesperson_sanitized": "GEORGE HALL", "delivery_status_sanitized": "Delivered"}, {"sale_id": 72, "sale_date_sanitized": "2026-08-18", "porsche_model_sanitized": "718 Boxster GTS", "model_year_sanitized": "2023", "sale_price_sanitized": "91500.00", "vehicle_mileage_sanitized": "13300", "payment_method_sanitized": "Lease", "city_sanitized": "Reno", "state_sanitized": "NV", "salesperson_sanitized": "HELEN KING", "delivery_status_sanitized": "Shipped"}, {"sale_id": 73, "sale_date_sanitized": "2026-08-31", "porsche_model_sanitized": "Panamera Turbo S", "model_year_sanitized": "2022", "sale_price_sanitized": "134000.00", "vehicle_mileage_sanitized": "20100", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Buffalo", "state_sanitized": "NY", "salesperson_sanitized": "SAMUEL PRICE", "delivery_status_sanitized": "In Transit"}, {"sale_id": 74, "sale_date_sanitized": "2026-09-09", "porsche_model_sanitized": "Macan GTS", "model_year_sanitized": "2024", "sale_price_sanitized": "96800.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "ACH Payment", "city_sanitized": "Durham", "state_sanitized": "NC", "salesperson_sanitized": "PETER FORD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 75, "sale_date_sanitized": "2026-09-17", "porsche_model_sanitized": "Taycan 4S", "model_year_sanitized": "2025", "sale_price_sanitized": "131600.00", "vehicle_mileage_sanitized": "2900", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Laredo", "state_sanitized": "TX", "salesperson_sanitized": "ANGELA GREEN", "delivery_status_sanitized": "Pending Approval"}, {"sale_id": 76, "sale_date_sanitized": "2026-09-28", "porsche_model_sanitized": "Cayenne E-Hybrid", "model_year_sanitized": "2023", "sale_price_sanitized": "94300.00", "vehicle_mileage_sanitized": "13100", "payment_method_sanitized": "Cash", "city_sanitized": "Madison", "state_sanitized": "WI", "salesperson_sanitized": "VICTOR STONE", "delivery_status_sanitized": "Delivered"}, {"sale_id": 77, "sale_date_sanitized": "2026-10-06", "porsche_model_sanitized": "911 Turbo S", "model_year_sanitized": "2025", "sale_price_sanitized": "242000.00", "vehicle_mileage_sanitized": "1100", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "Lubbock", "state_sanitized": "TX", "salesperson_sanitized": "RACHEL TURNER", "delivery_status_sanitized": "Awaiting Pickup"}, {"sale_id": 78, "sale_date_sanitized": "2026-10-16", "porsche_model_sanitized": "718 Cayman S", "model_year_sanitized": "2022", "sale_price_sanitized": "82750.00", "vehicle_mileage_sanitized": "22500", "payment_method_sanitized": "Credit Card", "city_sanitized": "Toledo", "state_sanitized": "OH", "salesperson_sanitized": "CHRIS MOORE", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 79, "sale_date_sanitized": "2026-10-29", "porsche_model_sanitized": "Macan Electric", "model_year_sanitized": "2026", "sale_price_sanitized": "91300.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Irvine", "state_sanitized": "CA", "salesperson_sanitized": "LAURA HILL", "delivery_status_sanitized": "Delivered"}, {"sale_id": 80, "sale_date_sanitized": "2026-11-03", "porsche_model_sanitized": "Panamera", "model_year_sanitized": "2021", "sale_price_sanitized": "79900.00", "vehicle_mileage_sanitized": "44800", "payment_method_sanitized": "Financing", "city_sanitized": "Garland", "state_sanitized": "TX", "salesperson_sanitized": "MARTIN YOUNG", "delivery_status_sanitized": "Pending"}, {"sale_id": 81, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne Coupe", "model_year_sanitized": "2024", "sale_price_sanitized": "111000.00", "vehicle_mileage_sanitized": "6700", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Irving", "state_sanitized": "TX", "salesperson_sanitized": "DIANA COOPER", "delivery_status_sanitized": "In Transit"}, {"sale_id": 82, "sale_date_sanitized": "2026-12-11", "porsche_model_sanitized": "911 Targa 4S", "model_year_sanitized": "2023", "sale_price_sanitized": "156500.00", "vehicle_mileage_sanitized": "4200", "payment_method_sanitized": "Cash", "city_sanitized": "Chesapeake", "state_sanitized": "VA", "salesperson_sanitized": "STEVE GRAY", "delivery_status_sanitized": "Delivered"}, {"sale_id": 83, "sale_date_sanitized": "2026-12-24", "porsche_model_sanitized": "Taycan", "model_year_sanitized": "2025", "sale_price_sanitized": "119900.00", "vehicle_mileage_sanitized": "1250", "payment_method_sanitized": "Lease", "city_sanitized": "Scottsdale", "state_sanitized": "AZ", "salesperson_sanitized": "OLIVIA ROSS", "delivery_status_sanitized": "Pending"}, {"sale_id": 84, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Macan T", "model_year_sanitized": "2022", "sale_price_sanitized": "73200.00", "vehicle_mileage_sanitized": "18600", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Norfolk", "state_sanitized": "VA", "salesperson_sanitized": "PATRICK WOOD", "delivery_status_sanitized": "Delivered"}, {"sale_id": 85, "sale_date_sanitized": "2026-12-28", "porsche_model_sanitized": "911 GT3", "model_year_sanitized": "2024", "sale_price_sanitized": "224000.00", "vehicle_mileage_sanitized": "3000", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Boise", "state_sanitized": "ID", "salesperson_sanitized": "KAREN DIAZ", "delivery_status_sanitized": "Awaiting Delivery"}, {"sale_id": 86, "sale_date_sanitized": "2027-01-15", "porsche_model_sanitized": "911 Carrera", "model_year_sanitized": "2024", "sale_price_sanitized": "126900.00", "vehicle_mileage_sanitized": "7200", "payment_method_sanitized": "Credit Card", "city_sanitized": "Orlando", "state_sanitized": "FL", "salesperson_sanitized": "KEVIN BROWN", "delivery_status_sanitized": "Delivered"}, {"sale_id": 87, "sale_date_sanitized": "2027-01-29", "porsche_model_sanitized": "Cayenne", "model_year_sanitized": "2023", "sale_price_sanitized": "84500.00", "vehicle_mileage_sanitized": "21400", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "San Jose", "state_sanitized": "CA", "salesperson_sanitized": "AMANDA LEE", "delivery_status_sanitized": "Pending"}, {"sale_id": 88, "sale_date_sanitized": "2027-02-11", "porsche_model_sanitized": "Macan S", "model_year_sanitized": "2022", "sale_price_sanitized": "69800.00", "vehicle_mileage_sanitized": "26300", "payment_method_sanitized": "Financing", "city_sanitized": "Tampa", "state_sanitized": "FL", "salesperson_sanitized": "BRIAN HALL", "delivery_status_sanitized": "Delivered"}, {"sale_id": 89, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Taycan 4S", "model_year_sanitized": "2025", "sale_price_sanitized": "132700.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Denver", "state_sanitized": "CO", "salesperson_sanitized": "JESSICA WHITE", "delivery_status_sanitized": "In Transit"}, {"sale_id": 90, "sale_date_sanitized": "2027-03-05", "porsche_model_sanitized": "Panamera", "model_year_sanitized": "2021", "sale_price_sanitized": "81000.00", "vehicle_mileage_sanitized": "42", "payment_method_sanitized": "Cash", "city_sanitized": "Austin", "state_sanitized": "TX", "salesperson_sanitized": "THOMAS KING", "delivery_status_sanitized": "Delivered"}, {"sale_id": 91, "sale_date_sanitized": "2027-03-18", "porsche_model_sanitized": "718 Cayman", "model_year_sanitized": "2023", "sale_price_sanitized": "78900.00", "vehicle_mileage_sanitized": "17500", "payment_method_sanitized": "Debit Card", "city_sanitized": "Seattle", "state_sanitized": "WA", "salesperson_sanitized": "VICTOR LEE", "delivery_status_sanitized": "Cancelled"}, {"sale_id": 92, "sale_date_sanitized": "2027-04-02", "porsche_model_sanitized": "911 Turbo S", "model_year_sanitized": "2026", "sale_price_sanitized": "249300.00", "vehicle_mileage_sanitized": "900", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Boston", "state_sanitized": "MA", "salesperson_sanitized": "MONICA GREEN", "delivery_status_sanitized": "Awaiting Delivery"}, {"sale_id": 93, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Cayenne Coupe", "model_year_sanitized": "2024", "sale_price_sanitized": "108750.00", "vehicle_mileage_sanitized": "5530", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Phoenix", "state_sanitized": "AZ", "salesperson_sanitized": "GREGORY ADAMS", "delivery_status_sanitized": "Pending Approval"}, {"sale_id": 94, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "Macan Electric", "model_year_sanitized": "2026", "sale_price_sanitized": "92600.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "Financing", "city_sanitized": "Chicago", "state_sanitized": "IL", "salesperson_sanitized": "LAURA WEST", "delivery_status_sanitized": "Shipped"}, {"sale_id": 95, "sale_date_sanitized": "2027-05-12", "porsche_model_sanitized": "Taycan Turbo", "model_year_sanitized": "2025", "sale_price_sanitized": "164000.00", "vehicle_mileage_sanitized": "0", "payment_method_sanitized": "ACH Payment", "city_sanitized": "Dallas", "state_sanitized": "TX", "salesperson_sanitized": "HENRY KING", "delivery_status_sanitized": "In Transit"}, {"sale_id": 96, "sale_date_sanitized": "2027-05-27", "porsche_model_sanitized": "Panamera 4S", "model_year_sanitized": "2024", "sale_price_sanitized": "119000.00", "vehicle_mileage_sanitized": "13400", "payment_method_sanitized": "Credit Card", "city_sanitized": "San Francisco", "state_sanitized": "CA", "salesperson_sanitized": "AMBER CLARK", "delivery_status_sanitized": "Delivered"}, {"sale_id": 97, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 GT3", "model_year_sanitized": "2026", "sale_price_sanitized": "232500.00", "vehicle_mileage_sanitized": "1700", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Las Vegas", "state_sanitized": "NV", "salesperson_sanitized": "PETER LANE", "delivery_status_sanitized": "Pending"}, {"sale_id": 98, "sale_date_sanitized": "2027-06-18", "porsche_model_sanitized": "Cayenne E-Hybrid", "model_year_sanitized": "2023", "sale_price_sanitized": "96800.00", "vehicle_mileage_sanitized": "14000", "payment_method_sanitized": "Lease", "city_sanitized": "Charlotte", "state_sanitized": "NC", "salesperson_sanitized": "GRACE MORRIS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 99, "sale_date_sanitized": "2027-07-03", "porsche_model_sanitized": "Macan T", "model_year_sanitized": "2022", "sale_price_sanitized": "74400.00", "vehicle_mileage_sanitized": "20750", "payment_method_sanitized": "Cash", "city_sanitized": "Mesa", "state_sanitized": "AZ", "salesperson_sanitized": "KYLE PERRY", "delivery_status_sanitized": "Awaiting Pickup"}, {"sale_id": 100, "sale_date_sanitized": "2027-07-22", "porsche_model_sanitized": "Taycan GTS", "model_year_sanitized": "2025", "sale_price_sanitized": "148500.00", "vehicle_mileage_sanitized": "5200", "payment_method_sanitized": "Crypto Payment", "city_sanitized": "Atlanta", "state_sanitized": "GA", "salesperson_sanitized": "MEGAN REED", "delivery_status_sanitized": "Delivered"}, {"sale_id": 101, "sale_date_sanitized": "2027-08-08", "porsche_model_sanitized": "718 Boxster", "model_year_sanitized": "2021", "sale_price_sanitized": "71900.00", "vehicle_mileage_sanitized": "29600", "payment_method_sanitized": "Bank Transfer", "city_sanitized": "Long Beach", "state_sanitized": "CA", "salesperson_sanitized": "CARL SIMMONS", "delivery_status_sanitized": "Pending"}, {"sale_id": 102, "sale_date_sanitized": "INVALID", "porsche_model_sanitized": "911 Targa 4", "model_year_sanitized": "2024", "sale_price_sanitized": "143250.00", "vehicle_mileage_sanitized": "3100", "payment_method_sanitized": "Financing", "city_sanitized": "Oakland", "state_sanitized": "CA", "salesperson_sanitized": "LINDA COLE", "delivery_status_sanitized": "In Transit"}, {"sale_id": 103, "sale_date_sanitized": "2027-09-19", "porsche_model_sanitized": "Panamera Turbo", "model_year_sanitized": "2020", "sale_price_sanitized": "137500.00", "vehicle_mileage_sanitized": "48000", "payment_method_sanitized": "Wire Transfer", "city_sanitized": "Tulsa", "state_sanitized": "OK", "salesperson_sanitized": "MARTIN BROOKS", "delivery_status_sanitized": "Delivered"}, {"sale_id": 104, "sale_date_sanitized": "2027-09-25", "porsche_model_sanitized": "Cayenne Turbo GT", "model_year_sanitized": "2025", "sale_price_sanitized": "204800.00", "vehicle_mileage_sanitized": "3300", "payment_method_sanitized": "Credit Card", "city_sanitized": "Wichita", "state_sanitized": "KS", "salesperson_sanitized": "DIANA LONG", "delivery_status_sanitized": "Pending"}, {"sale_id": 105, "sale_date_sanitized": "2027-10-01", "porsche_model_sanitized": "911 Dakar", "model_year_sanitized": "2024", "sale_price_sanitized": "271700.00", "vehicle_mileage_sanitized": "1050", "payment_method_sanitized": "Lease", "city_sanitized": "New Orleans", "state_sanitized": "LA", "salesperson_sanitized": "STEVE ROSS", "delivery_status_sanitized": "Delivered"}];
+
+    const state = {
+      filters: { model: 'ALL', year: 'ALL', state: 'ALL', payment: 'ALL', dateStart: '', dateEnd: '' }
+    };
+
+    const els = {
+      modelFilter: document.getElementById('modelFilter'),
+      yearFilter: document.getElementById('yearFilter'),      stateFilter: document.getElementById('stateFilter'),
+      paymentFilter: document.getElementById('paymentFilter'),
+      dateStart: document.getElementById('dateStart'),
+      dateEnd: document.getElementById('dateEnd'),
+      resetBtn: document.getElementById('resetBtn'),
+      tooltip: document.getElementById('tooltip')
+    };
+
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const numberFmt = new Intl.NumberFormat('en-US');
+    const pctFmt = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const prepared = rawData.map(row => {
+      const saleDate = row.sale_date_sanitized !== 'INVALID' ? row.sale_date_sanitized : null;
+      const salePrice = row.sale_price_sanitized !== 'INVALID' ? Number(row.sale_price_sanitized) : null;
+      const mileage = row.vehicle_mileage_sanitized !== 'INVALID' ? Number(row.vehicle_mileage_sanitized) : null;
+      const modelYear = row.model_year_sanitized !== 'INVALID' ? Number(row.model_year_sanitized) : null;
+      const model = row.porsche_model_sanitized !== 'INVALID' ? row.porsche_model_sanitized : null;
+      const payment = row.payment_method_sanitized !== 'INVALID' ? row.payment_method_sanitized : null;
+      const city = row.city_sanitized !== 'INVALID' ? row.city_sanitized : null;
+      const st = row.state_sanitized !== 'INVALID' ? row.state_sanitized : null;
+      const seller = row.salesperson_sanitized !== 'INVALID' ? row.salesperson_sanitized : null;
+      const delivery = row.delivery_status_sanitized !== 'INVALID' ? row.delivery_status_sanitized : null;
+
+      return {
+        saleId: row.sale_id,
+        saleDate,
+        saleMonth: saleDate ? saleDate.slice(0, 7) : null,
+        salePrice,
+        mileage,
+        modelYear,
+        model,
+        modelLine: deriveModelLine(model),
+        electrified: isElectrified(model),
+        payment,
+        paymentGroup: payment ? mapPaymentGroup(payment) : null,
+        city,
+        state: st,
+        seller,
+        delivery,
+        isCancelled: delivery === 'Cancelled',
+        condition: mileage === 0 ? 'Novo' : (mileage > 0 ? 'Usado' : null)
+      };
+    });
+
+    function deriveModelLine(model) {
+      if (!model) return null;
+      if (model.startsWith('911')) return '911';
+      if (model.startsWith('718')) return '718';
+      if (model.startsWith('Cayenne')) return 'Cayenne';
+      if (model.startsWith('Macan')) return 'Macan';
+      if (model.startsWith('Panamera')) return 'Panamera';
+      if (model.startsWith('Taycan')) return 'Taycan';
+      return model.split(' ')[0];
+    }
+
+    function isElectrified(model) {
+      if (!model) return false;
+      return model.includes('Taycan') || model.includes('E-Hybrid') || model.includes('Electric');
+    }
+
+    function mapPaymentGroup(payment) {
+      const p = payment.toLowerCase();
+      if (p.includes('financing')) return 'Financiado';
+      if (p.includes('lease')) return 'Outros';
+      if (p.includes('cash') || p.includes('credit card') || p.includes('debit card') || p.includes('bank transfer') || p.includes('wire transfer') || p.includes('ach payment') || p.includes('crypto payment')) return 'À vista';
+      return 'Outros';
+    }
+
+    function uniqueValues(field) {
+      return [...new Set(prepared.map(d => d[field]).filter(v => v !== null && v !== undefined && v !== ''))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true }));
+    }
+
+    function fillSelect(el, values) {
+      el.innerHTML = '<option value="ALL">Todos</option>' + values.map(v => `<option value="${escapeHtml(String(v))}">${escapeHtml(String(v))}</option>`).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function applyFilters() {
+      return prepared.filter(d => {
+        if (state.filters.model !== 'ALL' && d.model !== state.filters.model) return false;
+        if (state.filters.year !== 'ALL' && String(d.modelYear) !== state.filters.year) return false;        if (state.filters.state !== 'ALL' && d.state !== state.filters.state) return false;
+        if (state.filters.payment !== 'ALL' && d.payment !== state.filters.payment) return false;
+        if (state.filters.dateStart && (!d.saleDate || d.saleDate < state.filters.dateStart)) return false;
+        if (state.filters.dateEnd && (!d.saleDate || d.saleDate > state.filters.dateEnd)) return false;
+        return true;
+      });
+    }
+
+    function validMetricData(data, key) {
+      return data.filter(d => d[key] !== null && d[key] !== undefined && d[key] !== '' && d[key] !== 'INVALID' && !Number.isNaN(d[key]));
+    }
+
+    function sum(arr, fn) {
+      return arr.reduce((acc, item) => acc + fn(item), 0);
+    }
+
+    function render() {
+      const filtered = applyFilters();
+      renderKpis(filtered);
+      renderTimeSeries(filtered);
+      renderTopModels(filtered);
+      renderModelYears(filtered);
+      renderPaymentMix(filtered);
+      renderNewUsed(filtered);
+      renderAvgTicketByLine(filtered);
+      renderStateRevenue(filtered);
+      renderSellerTable(filtered);
+      renderExecutiveInsights(filtered);
+    }
+
+    function renderKpis(filtered) {
+      const priceData = validMetricData(filtered, 'salePrice');
+      const dateData = filtered.filter(d => d.saleDate);
+      const revenue = sum(priceData, d => d.salePrice);
+      const units = filtered.length;
+      const avgTicket = priceData.length ? revenue / priceData.length : 0;      const cancelBase = filtered.filter(d => d.delivery);
+      const cancelRate = cancelBase.length ? cancelBase.filter(d => d.isCancelled).length / cancelBase.length : 0;
+
+      document.getElementById('kpiRevenue').textContent = money.format(revenue || 0);
+      document.getElementById('kpiRevenueHint').textContent = priceData.length ? `${numberFmt.format(priceData.length)} vendas com preço válido` : 'Sem preço válido no recorte';
+      document.getElementById('kpiUnits').textContent = numberFmt.format(units);
+      document.getElementById('kpiUnitsHint').textContent = dateData.length ? `${numberFmt.format(dateData.length)} com data válida` : 'Sem datas válidas no recorte';
+      document.getElementById('kpiAvgTicket').textContent = money.format(avgTicket || 0);
+      document.getElementById('kpiAvgTicketHint').textContent = priceData.length ? 'Receita ÷ vendas com preço válido' : 'Sem base válida';      document.getElementById('kpiCancelRate').textContent = pctFmt.format(cancelRate || 0);
+    }
+
+    function renderTimeSeries(filtered) {
+      const container = document.getElementById('timeSeriesChart');
+      const first = { year: 2024, quarter: 1 };
+      const last = { year: 2027, quarter: 4 };
+      const quarterLabel = q => `${q.year} T${q.quarter}`;
+      const quarterOf = dateStr => {
+        const [year, month] = dateStr.split('-').map(Number);
+        return { year, quarter: Math.floor((month - 1) / 3) + 1 };
+      };
+      const rows = [];
+      let y = first.year, q = first.quarter;
+      while (y < last.year || (y === last.year && q <= last.quarter)) {
+        rows.push({ label: `${y} T${q}`, revenue: 0, units: 0 });
+        q += 1;
+        if (q === 5) { q = 1; y += 1; }
+      }
+      const index = new Map(rows.map(row => [row.label, row]));
+      filtered.filter(d => d.saleDate).forEach(d => {
+        const row = index.get(quarterLabel(quarterOf(d.saleDate)));
+        if (!row) return;
+        row.units += 1;
+        if (d.salePrice !== null) row.revenue += d.salePrice;
+      });
+      const w = Math.max(320, Math.floor(container.clientWidth || 760));
+      const h = Math.max(320, Math.floor(container.clientHeight || 360));
+      const isMobile = w < 640;
+      const pad = { top: 18, right: isMobile ? 48 : 56, bottom: isMobile ? 104 : 88, left: isMobile ? 62 : 74 };
+      const innerW = Math.max(10, w - pad.left - pad.right);
+      const innerH = Math.max(10, h - pad.top - pad.bottom);
+      const maxRevenue = Math.max(...rows.map(d => d.revenue), 1);
+      const maxUnits = Math.max(...rows.map(d => d.units), 1);
+      const slot = innerW / Math.max(rows.length, 1);
+      const barW = Math.min(isMobile ? 14 : 18, Math.max(7, slot * 0.42));
+      const xCenter = i => pad.left + slot * i + slot / 2;
+      const yRevenue = v => pad.top + innerH - (v / maxRevenue) * innerH;
+      const yUnits = v => pad.top + innerH - (v / maxUnits) * innerH;
+      const unitsPath = rows.map((d, i) => `${i === 0 ? 'M' : 'L'}${xCenter(i)},${yUnits(d.units)}`).join(' ');
+      const labelY = pad.top + innerH + (isMobile ? 16 : 18);
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" role="img" aria-label="Receita e unidades por trimestre">
+          ${[0,0.25,0.5,0.75,1].map(t => {
+            const yGrid = pad.top + innerH - innerH * t;
+            return `<g>
+              <line x1="${pad.left}" x2="${w - pad.right}" y1="${yGrid}" y2="${yGrid}" stroke="rgba(255,255,255,0.05)"/>
+              <text x="${pad.left - 8}" y="${yGrid + 4}" fill="#8f8f8f" font-size="${isMobile ? 10 : 11}" text-anchor="end">${money.format(maxRevenue * t)}</text>
+              <text x="${w - pad.right + 8}" y="${yGrid + 4}" fill="#8f8f8f" font-size="${isMobile ? 10 : 11}">${Math.round(maxUnits * t)}</text>
+            </g>`;
+          }).join('')}
+          <line x1="${pad.left}" x2="${w - pad.right}" y1="${pad.top + innerH}" y2="${pad.top + innerH}" stroke="rgba(255,255,255,0.12)"/>
+          ${rows.map((d, i) => {
+            const x = xCenter(i) - barW / 2;
+            const yBar = yRevenue(d.revenue);
+            const hBar = pad.top + innerH - yBar;
+            return `<rect x="${x}" y="${yBar}" width="${barW}" height="${Math.max(1, hBar)}" rx="6" fill="rgba(213,0,28,0.88)" data-tip="<strong>${d.label}</strong><br>Receita: ${money.format(d.revenue)}<br>Unidades: ${numberFmt.format(d.units)}"></rect>`;
+          }).join('')}
+          <path d="${unitsPath}" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          ${rows.map((d, i) => `<circle cx="${xCenter(i)}" cy="${yUnits(d.units)}" r="${isMobile ? 3.5 : 4.5}" fill="#ffffff" data-tip="<strong>${d.label}</strong><br>Receita: ${money.format(d.revenue)}<br>Unidades: ${numberFmt.format(d.units)}"></circle>`).join('')}
+          ${rows.map((d, i) => `<text x="${xCenter(i)}" y="${labelY}" fill="#9c9c9c" text-anchor="end" font-size="${isMobile ? 10 : 11}" transform="rotate(-45 ${xCenter(i)} ${labelY})">${d.label}</text>`).join('')}
+        </svg>`;
+      wireTooltips(container);
+    }
+
+    function renderTopModels(filtered) {
+      const data = filtered.filter(d => d.model);
+      const counts = rollupCount(data, d => d.model).slice(0, 10);
+      renderHorizontalBarChart(document.getElementById('topModelsChart'), counts, { valueFormatter: v => `${v} vendas`, color: '#D5001C', maxBarThickness: 26 });
+    }
+
+    function renderModelYears(filtered) {
+      const data = filtered.filter(d => d.modelYear !== null);
+      const counts = rollupCount(data, d => String(d.modelYear)).sort((a, b) => Number(a.label) - Number(b.label));
+      renderVerticalBarChart(document.getElementById('modelYearChart'), counts, { valueFormatter: v => `${v} vendas`, color: 'rgba(255,255,255,0.78)' });
+    }
+
+    function renderPaymentMix(filtered) {
+      const totals = new Map([['À vista', 0], ['Financiado', 0], ['Outros', 0]]);
+      filtered.filter(d => d.paymentGroup).forEach(d => totals.set(d.paymentGroup, (totals.get(d.paymentGroup) || 0) + 1));
+      const rows = [
+        { label: 'À vista', desc: 'Cash, Credit Card, Debit Card, Bank Transfer, Wire Transfer, ACH Payment e Crypto Payment', value: totals.get('À vista') || 0 },
+        { label: 'Financiado', desc: 'Financing', value: totals.get('Financiado') || 0 },
+        { label: 'Outros', desc: 'Lease', value: totals.get('Outros') || 0 }
+      ].filter(d => d.value > 0);
+      renderDonutChart(document.getElementById('paymentMixChart'), rows, {
+        customColors: ['#3a3a3a', '#D5001C', '#ffffff'],
+        totalLabel: 'Formas de pagamento',
+        legendShowsValue: true,
+        centerValue: total => numberFmt.format(total),
+        centerLabel: 'vendas'
+      });
+    }
+
+    function renderNewUsed(filtered) {
+      const data = filtered.filter(d => d.condition);
+      const counts = [
+        { label: 'Novos (0 milhas)', value: data.filter(d => d.condition === 'Novo').length },
+        { label: 'Usados', value: data.filter(d => d.condition === 'Usado').length }
+      ].filter(d => d.value > 0);
+      renderDonutChart(document.getElementById('newUsedChart'), counts, {
+        centerValue: () => '',
+        centerLabel: 'Mix',
+        legendShowsValue: false,
+        valueFormatter: v => `${numberFmt.format(v)} unidades`
+      });
+    }
+
+    function renderAvgTicketByLine(filtered) {
+      const allowed = ['911','718','Cayenne','Macan','Panamera','Taycan'];
+      const data = filtered.filter(d => d.modelLine && d.salePrice !== null && allowed.includes(d.modelLine));
+      const map = new Map();
+      data.forEach(d => {
+        if (!map.has(d.modelLine)) map.set(d.modelLine, { label: d.modelLine, total: 0, n: 0 });
+        const row = map.get(d.modelLine);
+        row.total += d.salePrice;
+        row.n += 1;
+      });
+      const rows = [...map.values()].map(d => ({ label: d.label, value: d.n ? d.total / d.n : 0 }))
+        .sort((a, b) => allowed.indexOf(a.label) - allowed.indexOf(b.label));
+      renderVerticalBarChart(document.getElementById('avgTicketLineChart'), rows, { valueFormatter: v => money.format(v), color: '#D5001C', moneyAxis: true });
+    }
+
+    function renderStateRevenue(filtered) {
+      const data = filtered.filter(d => d.state && d.salePrice !== null);
+      const map = new Map();
+      data.forEach(d => {
+        if (!map.has(d.state)) map.set(d.state, { label: d.state, value: 0 });
+        map.get(d.state).value += d.salePrice;
+      });
+      const rows = [...map.values()].sort((a, b) => b.value - a.value).slice(0, 10);
+      renderHorizontalBarChart(document.getElementById('stateRevenueChart'), rows, { valueFormatter: v => money.format(v), color: 'rgba(255,255,255,0.82)', maxBarThickness: 22, axisMaxFactor: 1.15 });
+    }
+
+    function renderSellerTable(filtered) {
+      const data = filtered.filter(d => d.seller && d.salePrice !== null);
+      const map = new Map();
+      data.forEach(d => {
+        if (!map.has(d.seller)) map.set(d.seller, { label: toTitleCase(d.seller), value: 0, units: 0 });
+        const row = map.get(d.seller);
+        row.value += d.salePrice;
+        row.units += 1;
+      });
+      const rows = [...map.values()].sort((a, b) => b.value - a.value).slice(0, 10);
+      renderHorizontalBarChart(document.getElementById('sellerTable'), rows, {
+        valueFormatter: v => money.format(v),
+        color: '#D5001C',
+        maxBarThickness: 22,
+        axisMaxFactor: 1.15,
+        labelMax: 16,
+        tooltipExtra: r => `Unidades: ${numberFmt.format(r.units)}`
+      });
+    }
+
+    function renderExecutiveInsights(filtered) {
+      const shell = document.getElementById('executiveInsights');
+      const dots = document.getElementById('insightDots');
+      const prev = document.getElementById('insightPrev');
+      const next = document.getElementById('insightNext');
+      const priced = filtered.filter(d => d.salePrice !== null);
+      const dated = filtered.filter(d => d.saleDate);
+      const deliveredBase = filtered.filter(d => d.delivery);
+      if (!filtered.length) {
+        shell.innerHTML = '<div class="empty">Sem dados suficientes para gerar insights executivos.</div>';
+        dots.innerHTML = '';
+        return;
+      }
+
+      const revenue = sum(priced, d => d.salePrice);
+      const avgTicket = priced.length ? revenue / priced.length : 0;
+      const electrifiedBase = filtered.filter(d => d.model);
+      const electrifiedRate = electrifiedBase.length ? electrifiedBase.filter(d => d.electrified).length / electrifiedBase.length : 0;
+      const cancelRate = deliveredBase.length ? deliveredBase.filter(d => d.isCancelled).length / deliveredBase.length : 0;
+      const pendingDeliveries = filtered.filter(d => d.delivery && !['Delivered', 'Cancelled'].includes(d.delivery)).length;
+      const financeCount = filtered.filter(d => d.paymentGroup === 'Financiado').length;
+      const cashLikeCount = filtered.filter(d => d.paymentGroup === 'À vista').length;
+
+      const quarterAgg = new Map();
+      dated.forEach(d => {
+        const [year, month] = d.saleDate.split('-').map(Number);
+        const q = Math.floor((month - 1) / 3) + 1;
+        const key = `${year} T${q}`;
+        if (!quarterAgg.has(key)) quarterAgg.set(key, { label: key, units: 0, revenue: 0 });
+        const row = quarterAgg.get(key);
+        row.units += 1;
+        if (d.salePrice !== null) row.revenue += d.salePrice;
+      });
+      const topQuarterRevenue = [...quarterAgg.values()].sort((a, b) => b.revenue - a.revenue)[0];
+      const topQuarterUnits = [...quarterAgg.values()].sort((a, b) => b.units - a.units)[0];
+
+      const lineAgg = ['911','718','Cayenne','Macan','Panamera','Taycan'].map(line => {
+        const rows = filtered.filter(d => d.modelLine === line && d.salePrice !== null);
+        return { label: line, avg: rows.length ? sum(rows, x => x.salePrice) / rows.length : 0, count: rows.length };
+      }).filter(d => d.count > 0).sort((a, b) => b.avg - a.avg);
+      const topLine = lineAgg[0];
+
+      const stateAgg = aggregate(filtered.filter(d => d.state && d.salePrice !== null), d => d.state, {
+        revenue: rows => sum(rows, x => x.salePrice),
+        units: rows => rows.length
+      }).sort((a, b) => b.revenue - a.revenue)[0];
+      const cityAggRevenue = aggregate(filtered.filter(d => d.city && d.salePrice !== null), d => d.city, {
+        revenue: rows => sum(rows, x => x.salePrice),
+        units: rows => rows.length
+      }).sort((a, b) => b.revenue - a.revenue)[0];
+      const cityAggUnits = aggregate(filtered.filter(d => d.city), d => d.city, {
+        units: rows => rows.length
+      }).sort((a, b) => b.units - a.units)[0];
+
+      const cards = [
+        { kicker: 'Recorte atual', title: 'Receita e ticket médio', body: `O recorte atual acumula <span class="insight-number">${money.format(revenue)}</span> em receita, com ticket médio de <span class="insight-number">${money.format(avgTicket)}</span>.` },
+        topQuarterRevenue ? { kicker: 'Sazonalidade', title: 'Trimestre com maior receita', body: `O trimestre de maior valor foi <span class="insight-number">${topQuarterRevenue.label}</span>, com <span class="insight-number">${money.format(topQuarterRevenue.revenue)}</span> e ${numberFmt.format(topQuarterRevenue.units)} vendas.` } : null,
+        topQuarterUnits ? { kicker: 'Sazonalidade', title: 'Trimestre com maior volume', body: `O maior volume vendido ocorreu em <span class="insight-number">${topQuarterUnits.label}</span>, totalizando <span class="insight-number">${numberFmt.format(topQuarterUnits.units)}</span> unidades.` } : null,
+        { kicker: 'Fluxo de caixa', title: 'Financiado vs. à vista', body: `As vendas financiadas representam <span class="insight-number">${pctFmt.format(filtered.length ? financeCount / filtered.length : 0)}</span> do recorte, enquanto operações à vista concentram <span class="insight-number">${pctFmt.format(filtered.length ? cashLikeCount / filtered.length : 0)}</span>.` },
+        { kicker: 'Eletrificação', title: 'Participação de modelos eletrificados', body: `Modelos Taycan, E-Hybrid e Electric respondem por <span class="insight-number">${pctFmt.format(electrifiedRate)}</span> das vendas filtradas.` },
+        { kicker: 'Operação', title: 'Cancelamentos e entregas pendentes', body: `A taxa de cancelamento está em <span class="insight-number">${pctFmt.format(cancelRate)}</span>, com <span class="insight-number">${numberFmt.format(pendingDeliveries)}</span> entregas ainda pendentes.` },
+        topLine ? { kicker: 'Mix de produto', title: 'Linha com maior ticket médio', body: `A linha <span class="insight-number">${topLine.label}</span> lidera em ticket médio, com <span class="insight-number">${money.format(topLine.avg)}</span> por venda.` } : null,
+        stateAgg ? { kicker: 'Geografia estadual', title: 'Estado de maior destaque', body: `O estado com maior geração de receita é <span class="insight-number">${stateAgg.label}</span>, somando <span class="insight-number">${money.format(stateAgg.revenue)}</span> em ${numberFmt.format(stateAgg.units)} vendas.` } : null,
+        cityAggRevenue ? { kicker: 'Geografia urbana', title: 'Cidade com maior receita', body: `A cidade com maior destaque em receita é <span class="insight-number">${cityAggRevenue.label}</span>, com <span class="insight-number">${money.format(cityAggRevenue.revenue)}</span> gerados no recorte.` } : null,
+        cityAggUnits ? { kicker: 'Geografia urbana', title: 'Cidade com maior volume', body: `A cidade com maior número de vendas no recorte é <span class="insight-number">${cityAggUnits.label}</span>, com <span class="insight-number">${numberFmt.format(cityAggUnits.units)}</span> unidades.` } : null
+      ].filter(Boolean);
+
+      shell.innerHTML = cards.map((card, index) => `<article class="insight-slide ${index === 0 ? 'active' : ''}"><div class="insight-kicker">${card.kicker}</div><div class="insight-title">${card.title}</div><div class="insight-body">${card.body}</div></article>`).join('');
+      dots.innerHTML = cards.map((_, index) => `<button class="insight-dot ${index === 0 ? 'active' : ''}" data-insight-index="${index}" aria-label="Insight ${index + 1}"></button>`).join('');
+
+      let active = 0;
+      let timer = null;
+      const slides = [...shell.querySelectorAll('.insight-slide')];
+      const dotNodes = [...dots.querySelectorAll('.insight-dot')];
+      const setActive = index => {
+        active = (index + cards.length) % cards.length;
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === active));
+        dotNodes.forEach((dot, i) => dot.classList.toggle('active', i === active));
+      };
+      const stop = () => { if (timer) clearInterval(timer); };
+      const start = () => { stop(); timer = setInterval(() => setActive(active + 1), 4200); };
+      prev.onclick = () => { setActive(active - 1); start(); };
+      next.onclick = () => { setActive(active + 1); start(); };
+      dotNodes.forEach(dot => dot.onclick = () => { setActive(Number(dot.dataset.insightIndex)); start(); });
+      shell.onmouseenter = stop;
+      shell.onmouseleave = start;
+      start();
+    }
+
+    function aggregate(data, keyFn, metrics) {
+      const map = new Map();
+      data.forEach(d => {
+        const key = keyFn(d);
+        if (!key) return;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(d);
+      });
+      return [...map.entries()].map(([label, rows]) => {
+        const obj = { label };
+        Object.entries(metrics).forEach(([k, fn]) => obj[k] = fn(rows));
+        return obj;
+      });
+    }
+
+    function rollupCount(data, keyFn) {
+      const counts = new Map();
+      data.forEach(d => {
+        const key = keyFn(d);
+        if (!key) return;
+        counts.set(key, (counts.get(key) || 0) + 1);
+      });
+      return [...counts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+    }
+
+    function renderHorizontalBarChart(container, rows, opts = {}) {
+      if (!rows.length) return renderEmpty(container, 'Sem dados suficientes para este gráfico.');
+      const w = container.clientWidth || 500;
+      const maxBarThickness = opts.maxBarThickness || 26;
+      const slot = Math.max(20, Math.min(30, 210 / rows.length));
+      const barH = Math.min(maxBarThickness, slot - 8);
+      const gap = Math.max(7, slot - barH);
+      const h = Math.max(220, rows.length * (barH + gap) + 24);
+      const labelMax = opts.labelMax || 18;
+      const truncate = txt => txt.length > labelMax ? `${txt.slice(0, labelMax - 1)}…` : txt;
+      const pad = { top: 8, right: 84, bottom: 12, left: Math.min(160, Math.max(82, ...rows.map(r => truncate(r.label).length * 6.2))) };
+      const innerW = w - pad.left - pad.right;
+      const maxValue = Math.max(...rows.map(r => r.value), 1) * (opts.axisMaxFactor || 1);
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
+          ${rows.map((r, i) => {
+            const y = pad.top + i * (barH + gap);
+            const bw = (r.value / maxValue) * innerW;
+            const valueX = Math.min(w - 10, pad.left + bw + 8);
+            const tipExtra = opts.tooltipExtra ? `<br>${opts.tooltipExtra(r)}` : '';
+            return `
+              <text x="0" y="${y + barH / 2 + 4}" fill="#d7d7d7" font-size="12">${escapeHtml(truncate(r.label))}</text>
+              <rect x="${pad.left}" y="${y}" width="${innerW}" height="${barH}" rx="8" fill="rgba(255,255,255,0.05)"></rect>
+              <rect x="${pad.left}" y="${y}" width="${Math.max(5, bw)}" height="${barH}" rx="8" fill="${opts.color || '#D5001C'}" data-tip="<strong>${escapeHtml(r.label)}</strong><br>${opts.valueFormatter ? opts.valueFormatter(r.value) : r.value}${tipExtra}"></rect>
+              <text x="${valueX}" y="${y + barH / 2 + 4}" fill="#a6a6a6" font-size="11">${opts.valueFormatter ? opts.valueFormatter(r.value) : r.value}</text>
+            `;
+          }).join('')}
+        </svg>`;
+      wireTooltips(container);
+    }
+
+    function renderVerticalBarChart(container, rows, opts = {}) {
+      if (!rows.length) return renderEmpty(container, 'Sem dados suficientes para este gráfico.');
+      const w = container.clientWidth || 500, h = 280;
+      const pad = { top: 16, right: 16, bottom: 42, left: 54 };
+      const innerW = w - pad.left - pad.right, innerH = h - pad.top - pad.bottom;
+      const max = Math.max(...rows.map(r => r.value), 1);
+      const bw = innerW / rows.length * 0.62;
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
+          <line x1="${pad.left}" x2="${w - pad.right}" y1="${pad.top + innerH}" y2="${pad.top + innerH}" stroke="rgba(255,255,255,0.12)"></line>
+          ${[0,0.25,0.5,0.75,1].map(t => {
+            const y = pad.top + innerH - innerH * t;
+            const label = opts.moneyAxis ? money.format(max * t) : Math.round(max * t);
+            return `<g><line x1="${pad.left}" x2="${w - pad.right}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,0.05)"/><text x="0" y="${y + 4}" fill="#999" font-size="11">${label}</text></g>`;
+          }).join('')}
+          ${rows.map((r, i) => {
+            const x = pad.left + i * (innerW / rows.length) + (innerW / rows.length - bw) / 2;
+            const bh = (r.value / max) * innerH;
+            const y = pad.top + innerH - bh;
+            return `
+              <rect x="${x}" y="${y}" width="${bw}" height="${Math.max(4, bh)}" rx="10" fill="${opts.color || '#D5001C'}" data-tip="<strong>${escapeHtml(r.label)}</strong><br>${opts.valueFormatter ? opts.valueFormatter(r.value) : r.value}"></rect>
+              <text x="${x + bw / 2}" y="${h - 12}" text-anchor="middle" fill="#a6a6a6" font-size="11">${escapeHtml(r.label)}</text>
+            `;
+          }).join('')}
+        </svg>`;
+      wireTooltips(container);
+    }
+
+    function renderDonutChart(container, rows, opts = {}) {
+      if (!rows.length) return renderEmpty(container, 'Sem dados suficientes para este gráfico.');
+      const colors = opts.customColors || ['#D5001C', '#f5f5f5', '#858585', '#5e5e5e', '#3a3a3a'];
+      const total = rows.reduce((a, b) => a + b.value, 0);
+      let acc = 0;
+      const radius = 62, cx = 90, cy = 108;
+      const segments = rows.map((r, i) => {
+        const start = acc / total * Math.PI * 2;
+        acc += r.value;
+        const end = acc / total * Math.PI * 2;
+        return { ...r, color: colors[i % colors.length], start, end };
+      });
+      const centerPrimary = opts.centerValue ? opts.centerValue(total, rows) : numberFmt.format(total);
+      const centerSecondary = opts.centerLabel || '';
+      const legends = rows.map((r, i) => `<div class="badge" style="display:grid;grid-template-columns:12px 1fr;align-items:start;gap:8px;padding:8px 10px;min-width:0;"><i class="dot" style="background:${colors[i % colors.length]};${colors[i % colors.length] === '#ffffff' ? 'border:1px solid rgba(0,0,0,0.25);' : ''}margin-top:3px;"></i><div style="min-width:0;"><div style="font-size:11px;color:#f2f2f2;line-height:1.3;word-break:break-word;">${escapeHtml(r.label)} · ${pctFmt.format(r.value / total)}${opts.legendShowsValue ? ` · ${numberFmt.format(r.value)}` : ''}</div>${r.desc ? `<div style="margin-top:3px;color:#a8a8a8;font-size:10px;line-height:1.35;word-break:break-word;">${escapeHtml(r.desc)}</div>` : ''}</div></div>`).join('');
+      container.innerHTML = `
+        <div style="display:grid;grid-template-columns:minmax(160px,190px) 1fr;gap:12px;align-items:center;height:100%;min-width:0;">
+          <svg viewBox="0 0 190 220" width="100%" height="100%">
+            ${segments.map(s => donutPath(cx, cy, radius, 34, s.start, s.end, s.color, `<strong>${escapeHtml(s.label)}</strong><br>${pctFmt.format(s.value / total)}${opts.legendShowsValue ? ` · ${numberFmt.format(s.value)}` : ''}`)).join('')}
+            <circle cx="${cx}" cy="${cy}" r="38" fill="#151515"></circle>
+            ${centerPrimary ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="700">${centerPrimary}</text>` : ''}
+            ${centerSecondary ? `<text x="${cx}" y="${cy + 18}" text-anchor="middle" fill="#b8b8b8" font-size="10">${centerSecondary}</text>` : ''}
+          </svg>
+          <div style="display:grid;gap:8px;align-content:center;min-width:0;overflow:hidden;">${legends}</div>
+        </div>`;
+      wireTooltips(container);
+    }
+
+    function donutPath(cx, cy, r, t, start, end, fill, tip) {
+      const large = end - start > Math.PI ? 1 : 0;
+      const x1 = cx + Math.cos(start - Math.PI / 2) * r;
+      const y1 = cy + Math.sin(start - Math.PI / 2) * r;
+      const x2 = cx + Math.cos(end - Math.PI / 2) * r;
+      const y2 = cy + Math.sin(end - Math.PI / 2) * r;
+      const ir = r - t;
+      const x3 = cx + Math.cos(end - Math.PI / 2) * ir;
+      const y3 = cy + Math.sin(end - Math.PI / 2) * ir;
+      const x4 = cx + Math.cos(start - Math.PI / 2) * ir;
+      const y4 = cy + Math.sin(start - Math.PI / 2) * ir;
+      return `<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${ir} ${ir} 0 ${large} 0 ${x4} ${y4} Z" fill="${fill}" data-tip="${tip}"></path>`;
+    }
+
+    function renderEmpty(container, message) {
+      container.innerHTML = `<div class="empty">${message}</div>`;
+    }
+
+    function toTitleCase(str) {
+      return String(str).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function wireTooltips(scope = document) {
+      scope.querySelectorAll('[data-tip]').forEach(node => {
+        node.addEventListener('mousemove', e => {
+          els.tooltip.innerHTML = node.getAttribute('data-tip');
+          els.tooltip.style.opacity = 1;
+          els.tooltip.style.left = e.clientX + 'px';
+          els.tooltip.style.top = e.clientY + 'px';
+        });
+        node.addEventListener('mouseleave', () => { els.tooltip.style.opacity = 0; });
+      });
+    }
+
+    function initFilters() {
+      fillSelect(els.modelFilter, uniqueValues('model'));
+      fillSelect(els.yearFilter, uniqueValues('modelYear'));      fillSelect(els.stateFilter, uniqueValues('state'));
+      fillSelect(els.paymentFilter, uniqueValues('payment'));
+
+      const dated = prepared.filter(d => d.saleDate).map(d => d.saleDate).sort();
+      if (dated.length) {
+        els.dateStart.min = dated[0]; els.dateStart.max = dated[dated.length - 1];
+        els.dateEnd.min = dated[0]; els.dateEnd.max = dated[dated.length - 1];
+      }
+
+      els.modelFilter.addEventListener('change', e => { state.filters.model = e.target.value; render(); });
+      els.yearFilter.addEventListener('change', e => { state.filters.year = e.target.value; render(); });      els.stateFilter.addEventListener('change', e => { state.filters.state = e.target.value; render(); });
+      els.paymentFilter.addEventListener('change', e => { state.filters.payment = e.target.value; render(); });
+      els.dateStart.addEventListener('change', e => { state.filters.dateStart = e.target.value; render(); });
+      els.dateEnd.addEventListener('change', e => { state.filters.dateEnd = e.target.value; render(); });
+      els.resetBtn.addEventListener('click', () => {
+        state.filters = { model: 'ALL', year: 'ALL', state: 'ALL', payment: 'ALL', dateStart: '', dateEnd: '' };
+        els.modelFilter.value = 'ALL'; els.yearFilter.value = 'ALL'; els.stateFilter.value = 'ALL'; els.paymentFilter.value = 'ALL';
+        els.dateStart.value = ''; els.dateEnd.value = '';
+        render();
+      });
+    }
+
+    window.addEventListener('resize', render);
+    initFilters();
+    render();
+  </script>
+</body>
+</html>
